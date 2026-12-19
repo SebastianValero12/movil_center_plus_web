@@ -1,6 +1,6 @@
 // src/components/product/ProductCard.jsx
 import { useState } from 'react'
-import { ShoppingCart, Eye, Check } from 'lucide-react'
+import { ShoppingCart, Eye, Check, Gift, Snowflake } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import useCartStore from '../../store/cartStore'
@@ -30,11 +30,16 @@ export default function ProductCard({ product }) {
     <motion.div
       whileHover={{ y: -4 }}
       transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-      className="bg-white rounded-2xl border border-slate-100 overflow-hidden cursor-pointer group hover:border-slate-200 hover:shadow-xl hover:shadow-slate-200/60 transition-shadow duration-300"
+      className="bg-white rounded-2xl border border-slate-100 overflow-hidden cursor-pointer group hover:border-amber-200/80 hover:shadow-xl hover:shadow-red-900/10 transition-all duration-300"
       onClick={() => navigate(`/producto/${product.id}`)}
     >
       {/* Image area */}
-      <div className="relative h-44 sm:h-52 bg-gradient-to-br from-[#f0f9ff] to-[#e3f4ff] flex items-center justify-center overflow-hidden">
+      <div className="relative h-44 sm:h-52 bg-gradient-to-br from-[#f0f9ff] via-[#fef2f2]/40 to-[#e3f4ff] flex items-center justify-center overflow-hidden">
+        <Snowflake
+          size={16}
+          aria-hidden="true"
+          className="absolute top-3 right-3 text-sky-400/40 group-hover:text-amber-400/70 group-hover:rotate-45 transition-all duration-500 pointer-events-none"
+        />
         {image ? (
           <img
             src={image}
@@ -50,7 +55,8 @@ export default function ProductCard({ product }) {
         {/* Badges */}
         <div className="absolute top-3 left-3 flex flex-col gap-1.5">
           {hasDiscount && (
-            <span className="bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full tracking-wide">
+            <span className="inline-flex items-center gap-1 bg-gradient-to-r from-red-600 to-amber-500 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full tracking-wide shadow-sm shadow-red-600/30">
+              <Gift size={10} />
               -{discountPct}%
             </span>
           )}
@@ -108,9 +114,9 @@ export default function ProductCard({ product }) {
             disabled={!inStock}
             className={`w-full sm:w-auto flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-[12px] font-bold transition-all duration-200 ${
               added
-                ? 'bg-emerald-500 text-white'
+                ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/30'
                 : inStock
-                ? 'bg-[#022659] hover:bg-[#005fbf] text-white hover:scale-105 active:scale-95 shadow-sm shadow-blue-900/20'
+                ? 'bg-[#022659] hover:bg-red-600 text-white hover:scale-105 active:scale-95 shadow-sm shadow-blue-900/20'
                 : 'bg-slate-100 text-slate-400 cursor-not-allowed'
             }`}
           >

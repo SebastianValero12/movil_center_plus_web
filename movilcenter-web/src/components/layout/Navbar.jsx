@@ -1,11 +1,13 @@
 // src/components/layout/Navbar.jsx
 import { useState, useEffect } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
-import { ShoppingCart, Search, Menu, X } from 'lucide-react'
+import { ShoppingCart, Search, Menu, X, Sparkles } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useQuery } from '@tanstack/react-query'
 import useCartStore from '../../store/cartStore'
 import { categoriesApi, configApi } from '../../lib/api'
+import ChristmasLights from '../christmas/ChristmasLights'
+import SantaHatIcon from '../christmas/SantaHatIcon'
 
 export default function Navbar({ onCartOpen }) {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -54,22 +56,23 @@ export default function Navbar({ onCartOpen }) {
 
   return (
     <>
-      {/* Top utility bar */}
-      <div className="bg-[#011a3d] text-slate-400 text-xs hidden md:block">
+      {/* Top utility bar — Christmas edition */}
+      <div className="christmas-bar text-slate-200 text-xs hidden md:block border-b border-amber-400/20">
         <div className="max-w-7xl mx-auto px-6 py-2 flex justify-between items-center">
-          <div className="flex gap-8">
-            <span>Servicio técnico especializado en equipos electrónicos</span>
+          <div className="flex items-center gap-2.5">
+            <Sparkles size={13} className="text-amber-300 animate-pulse shrink-0" />
+            <span>¡Feliz Navidad! Ofertas de temporada y servicio técnico especializado</span>
           </div>
           <div className="flex gap-8 items-center">
             {config?.store_phone && (
               <a
                 href={`tel:${config.store_phone.replace(/\s/g, '')}`}
-                className="hover:text-white transition-colors font-medium tracking-wide"
+                className="hover:text-amber-200 transition-colors font-medium tracking-wide"
               >
                 {config.store_phone}
               </a>
             )}
-            <span className="text-slate-600">|</span>
+            <span className="text-slate-500">|</span>
             <span>{config?.store_hours?.split('·')[0]?.trim() || 'Lun–Vie 9AM–8PM'}</span>
           </div>
         </div>
@@ -77,19 +80,22 @@ export default function Navbar({ onCartOpen }) {
 
       {/* Main navbar */}
       <header
-        className={`bg-white sticky top-0 z-50 transition-all duration-300 ${
-          scrolled ? 'shadow-[0_1px_0_0_rgba(0,0,0,0.08)] backdrop-blur-sm' : 'border-b border-slate-100'
+        className={`bg-white/95 sticky top-0 z-50 transition-all duration-300 ${
+          scrolled ? 'shadow-[0_2px_12px_0_rgba(1,26,61,0.08)] backdrop-blur-md' : 'border-b border-slate-100'
         }`}
       >
         <div className="max-w-7xl mx-auto px-4 md:px-6">
           <div className="flex items-center justify-between h-[60px] gap-4">
 
-            {/* Logo */}
+            {/* Logo with Santa hat */}
             <Link to="/" className="flex items-center gap-3 shrink-0 group">
-              <img src="/logo-icon.png" alt="Movilcenter Plus" className="w-10 h-10 rounded-2xl object-cover" />
+              <div className="relative">
+                <img src="/logo-icon.png" alt="Movilcenter Plus" className="w-10 h-10 rounded-2xl object-cover ring-2 ring-red-500/20" />
+                <SantaHatIcon className="w-7 h-7 absolute -top-3.5 -right-2.5 rotate-12 group-hover:rotate-6 transition-transform duration-300 drop-shadow-sm" />
+              </div>
               <div className="hidden sm:block">
                 <span className="font-black text-[#022659] text-base tracking-tight leading-none">MOVILCENTER</span>
-                <span className="font-black text-[#005fbf] text-base tracking-tight leading-none"> PLUS</span>
+                <span className="font-black text-[#dc2626] text-base tracking-tight leading-none"> PLUS</span>
               </div>
             </Link>
 
@@ -99,10 +105,10 @@ export default function Navbar({ onCartOpen }) {
                 <Link
                   key={link.to}
                   to={link.to}
-                  className="px-4 py-2 text-[13px] font-medium text-slate-500 hover:text-slate-900 rounded-lg transition-all duration-150 relative group"
+                  className="px-4 py-2 text-[13px] font-medium text-slate-600 hover:text-[#991b1b] rounded-lg transition-all duration-150 relative group"
                 >
                   {link.label}
-                  <span className="absolute bottom-1 left-4 right-4 h-px bg-[#005fbf] scale-x-0 group-hover:scale-x-100 transition-transform duration-200 origin-left" />
+                  <span className="absolute bottom-1 left-4 right-4 h-0.5 bg-gradient-to-r from-red-500 via-amber-400 to-emerald-500 scale-x-0 group-hover:scale-x-100 transition-transform duration-200 origin-left rounded-full" />
                 </Link>
               ))}
             </nav>
@@ -129,7 +135,7 @@ export default function Navbar({ onCartOpen }) {
                       initial={{ scale: 0 }}
                       animate={{ scale: 1 }}
                       exit={{ scale: 0 }}
-                      className="absolute -top-0.5 -right-0.5 bg-[#005fbf] text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center leading-none"
+                      className="absolute -top-0.5 -right-0.5 bg-gradient-to-br from-red-600 to-amber-500 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center leading-none shadow-sm shadow-red-500/40"
                     >
                       {totalItems > 9 ? '9+' : totalItems}
                     </motion.span>
@@ -189,6 +195,8 @@ export default function Navbar({ onCartOpen }) {
             </motion.div>
           )}
         </AnimatePresence>
+        {/* Festive lights garland */}
+        <ChristmasLights className="bg-gradient-to-b from-slate-950/5 to-transparent -mb-5" />
       </header>
 
       {/* Search overlay */}

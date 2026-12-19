@@ -5,6 +5,7 @@ import { Toaster } from 'react-hot-toast'
 import Navbar from './components/layout/Navbar'
 import Footer from './components/layout/Footer'
 import CartSidebar from './components/cart/CartSidebar'
+import Snowfall from './components/christmas/Snowfall'
 import HomePage from './pages/HomePage'
 import ProductPage from './pages/ProductPage'
 import AdminLogin from './pages/admin/AdminLogin'
@@ -15,6 +16,7 @@ function Layout({ children }) {
   const [cartOpen, setCartOpen] = useState(false)
   return (
     <>
+      <Snowfall />
       <Navbar onCartOpen={() => setCartOpen(true)} />
       <main>{children}</main>
       <CartSidebar isOpen={cartOpen} onClose={() => setCartOpen(false)} />
