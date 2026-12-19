@@ -196,7 +196,9 @@ export default function Navbar({ onCartOpen }) {
           )}
         </AnimatePresence>
         {/* Festive lights garland */}
-        <ChristmasLights className="bg-gradient-to-b from-slate-950/5 to-transparent -mb-5" />
+        <div className="absolute top-full left-0 right-0 pointer-events-none">
+          <ChristmasLights />
+        </div>
       </header>
 
       {/* Search overlay */}

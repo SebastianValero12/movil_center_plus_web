@@ -79,7 +79,7 @@ export default function HomePage() {
     <div className="bg-white">
 
       {/* ── Status banner — Christmas edition ─────────────────── */}
-      <div className="bg-gradient-to-r from-[#7f1d1d] via-[#011a3d] to-[#064e3b] text-amber-100/95 text-center py-2.5 px-4 text-xs font-medium tracking-wide border-b border-amber-400/15">
+      <div className="bg-gradient-to-r from-[#7f1d1d] via-[#011a3d] to-[#064e3b] text-amber-100/95 text-center pt-6 pb-2.5 px-4 text-xs font-medium tracking-wide border-b border-amber-400/15">
         <span className="inline-flex items-center justify-center gap-2">
           <Gift size={13} className="text-amber-300 shrink-0" />
           <span>
@@ -119,90 +119,95 @@ export default function HomePage() {
           style={{ y: heroY, opacity: heroOpacity }}
           className="relative max-w-7xl mx-auto px-6 py-24 w-full"
         >
-          <div className="hidden lg:block absolute right-14 top-[34%] -translate-y-1/2 z-10 animate-float-slow">
-            <div className="relative">
-              {/* Festive golden-crimson aura */}
-              <div className="absolute -inset-3 rounded-full bg-gradient-to-tr from-red-500/30 via-amber-400/25 to-emerald-500/30 blur-xl" />
-              <SantaHatIcon className="w-24 h-24 absolute -top-12 -right-4 rotate-[18deg] z-20 drop-shadow-xl animate-sway-gentle" />
-              <div className="relative w-[260px] xl:w-[320px] rounded-full overflow-hidden shadow-2xl shadow-slate-950/50 ring-2 ring-amber-300/30">
-                <img
-                  src="/logo.png"
-                  alt="Movilcenter Plus"
-                  className="w-full h-full object-cover rounded-full"
-                />
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-10 xl:gap-14">
+            <div className="flex-1 min-w-0">
+              <motion.div
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.5 }}
+                className="flex flex-wrap items-center gap-3 mb-7"
+              >
+                <img src="/logo.png" alt="Movilcenter Plus" className="w-14 h-14 rounded-3xl bg-white/10 p-2 shadow-lg shadow-black/10 object-cover ring-1 ring-amber-300/30" />
+                <span className="text-[#2bb5ff] text-sm font-semibold tracking-[0.15em] uppercase">
+                  Movilcenter Plus
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-red-600/30 via-amber-500/25 to-emerald-600/30 border border-amber-300/35 px-3.5 py-1 text-xs font-bold text-amber-200 tracking-wide">
+                  <Sparkles size={12} className="text-amber-300" />
+                  Especial Navidad {new Date().getFullYear()}
+                </span>
+              </motion.div>
+
+              {/* Main headline — Festive oversized */}
+              <motion.h1
+                initial={{ opacity: 0, y: 30 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.7, delay: 0.1, ease: [0.25, 0.1, 0.25, 1] }}
+                className="text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-black text-white leading-tight tracking-tight mb-6 text-balance"
+              >
+                Regala tecnología{' '}
+                <span className="gradient-christmas-text animate-shimmer-gold block sm:inline">esta Navidad.</span>
+              </motion.h1>
+
+              <motion.p
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.25 }}
+                className="text-slate-300 text-base md:text-lg max-w-2xl mb-8 leading-relaxed font-light"
+              >
+                Smartphones, portátiles, accesorios y servicio técnico especializado. Sorprende a los tuyos con los mejores equipos en esta temporada festiva.
+              </motion.p>
+
+              {/* Live Christmas Countdown */}
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.55, delay: 0.32 }}
+                className="mb-8"
+              >
+                <ChristmasCountdown />
+              </motion.div>
+
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.4 }}
+                className="flex flex-wrap gap-4"
+              >
+                <button
+                  onClick={() => document.getElementById('productos')?.scrollIntoView({ behavior: 'smooth' })}
+                  className="group flex items-center gap-2 bg-gradient-to-r from-red-600 to-red-700 text-white font-bold px-8 py-4 rounded-full hover:from-red-500 hover:to-red-600 transition-all duration-200 hover:-translate-y-0.5 shadow-lg shadow-red-950/40 ring-1 ring-amber-300/30 text-sm tracking-wide"
+                >
+                  <Gift size={16} className="text-amber-200" />
+                  Ver regalos y productos
+                  <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
+                </button>
+                <button
+                  onClick={() => {
+                    if (config?.store_whatsapp) window.open(`https://wa.me/${config.store_whatsapp}`, '_blank')
+                  }}
+                  className="flex items-center gap-2 border border-amber-200/25 text-white font-medium px-8 py-4 rounded-full hover:border-amber-200/50 hover:bg-white/8 transition-all duration-200 text-sm tracking-wide"
+                >
+                  Contactar por WhatsApp
+                </button>
+              </motion.div>
+            </div>
+
+            {/* Hero logo — dedicated right column so it never overlaps the headline */}
+            <div className="hidden lg:flex shrink-0 items-center justify-center pt-6 animate-float-slow">
+              <div className="relative">
+                {/* Festive golden-crimson aura */}
+                <div className="absolute -inset-3 rounded-full bg-gradient-to-tr from-red-500/30 via-amber-400/25 to-emerald-500/30 blur-xl" />
+                <SantaHatIcon className="w-24 h-24 absolute -top-12 -right-4 rotate-[18deg] z-20 drop-shadow-xl animate-sway-gentle" />
+                <div className="relative w-[260px] h-[260px] xl:w-[310px] xl:h-[310px] rounded-full overflow-hidden shadow-2xl shadow-slate-950/50 ring-2 ring-amber-300/30">
+                  <img
+                    src="/logo.png"
+                    alt="Movilcenter Plus"
+                    className="w-full h-full object-cover rounded-full"
+                  />
+                </div>
               </div>
             </div>
           </div>
-
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.5 }}
-            className="flex flex-wrap items-center gap-3 mb-7"
-          >
-            <img src="/logo.png" alt="Movilcenter Plus" className="w-14 h-14 rounded-3xl bg-white/10 p-2 shadow-lg shadow-black/10 object-cover ring-1 ring-amber-300/30" />
-            <span className="text-[#2bb5ff] text-sm font-semibold tracking-[0.15em] uppercase">
-              Movilcenter Plus
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-red-600/30 via-amber-500/25 to-emerald-600/30 border border-amber-300/35 px-3.5 py-1 text-xs font-bold text-amber-200 tracking-wide">
-              <Sparkles size={12} className="text-amber-300" />
-              Especial Navidad {new Date().getFullYear()}
-            </span>
-          </motion.div>
-
-            {/* Main headline — Festive oversized */}
-            <motion.h1
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.1, ease: [0.25, 0.1, 0.25, 1] }}
-              className="text-4xl md:text-6xl lg:text-7xl font-black text-white leading-tight tracking-tight mb-6 text-balance"
-            >
-              Regala tecnología{' '}
-              <span className="gradient-christmas-text animate-shimmer-gold block md:inline">esta Navidad.</span>
-            </motion.h1>
-
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.25 }}
-              className="text-slate-300 text-base md:text-lg max-w-2xl mb-8 leading-relaxed font-light"
-            >
-              Smartphones, portátiles, accesorios y servicio técnico especializado. Sorprende a los tuyos con los mejores equipos en esta temporada festiva.
-            </motion.p>
-
-            {/* Live Christmas Countdown */}
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, delay: 0.32 }}
-              className="mb-8"
-            >
-              <ChristmasCountdown />
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.4 }}
-              className="flex flex-wrap gap-4"
-            >
-              <button
-                onClick={() => document.getElementById('productos')?.scrollIntoView({ behavior: 'smooth' })}
-                className="group flex items-center gap-2 bg-gradient-to-r from-red-600 to-red-700 text-white font-bold px-8 py-4 rounded-full hover:from-red-500 hover:to-red-600 transition-all duration-200 hover:-translate-y-0.5 shadow-lg shadow-red-950/40 ring-1 ring-amber-300/30 text-sm tracking-wide"
-              >
-                <Gift size={16} className="text-amber-200" />
-                Ver regalos y productos
-                <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
-              </button>
-              <button
-                onClick={() => {
-                  if (config?.store_whatsapp) window.open(`https://wa.me/${config.store_whatsapp}`, '_blank')
-                }}
-                className="flex items-center gap-2 border border-amber-200/25 text-white font-medium px-8 py-4 rounded-full hover:border-amber-200/50 hover:bg-white/8 transition-all duration-200 text-sm tracking-wide"
-              >
-                Contactar por WhatsApp
-              </button>
-            </motion.div>
 
           {/* Stats row */}
           <motion.div
