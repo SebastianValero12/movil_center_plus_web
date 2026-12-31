@@ -1,7 +1,12 @@
 // src/components/live/LiveStreamSection.jsx
 import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Radio, ExternalLink, VolumeX, Clock, Tv, Sparkles } from 'lucide-react'
+import { Radio, ExternalLink, VolumeX, Clock, Tv, Sparkles, Play } from 'lucide-react'
+
+function isTikTokHost(hostname) {
+  const host = hostname.replace(/^www\./, '').toLowerCase()
+  return host === 'tiktok.com' || host.endsWith('.tiktok.com')
+}
 
 function parseLiveEmbed(rawUrl) {
   if (!rawUrl || typeof rawUrl !== 'string') return null
@@ -12,8 +17,29 @@ function parseLiveEmbed(rawUrl) {
     const url = new URL(trimmed)
     const host = url.hostname.replace(/^www\./, '').toLowerCase()
 
-    // YouTube: watch?v=..., youtu.be/..., youtube.com/live/..., youtube.com/embed/...
+    // TikTok and Instagram block iframe embedding (X-Frame-Options / CSP)
+    if (isTikTokHost(host) || host === 'instagram.com' || host.endsWith('.instagram.com')) {
+      return null
+    }
+
+    // YouTube: watch?v=..., youtu.be/..., youtube.com/live/..., youtube.com/embed/..., youtube.com/channel/UC.../live
     if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtu.be') {
+      const channelMatch = url.pathname.match(/^\/channel\/(UC[\w-]+)/)
+      if (channelMatch) {
+        const params = new URLSearchParams({
+          channel: channelMatch[1],
+          autoplay: '1',
+          mute: '1',
+          playsinline: '1',
+          rel: '0',
+          modestbranding: '1',
+        })
+        return {
+          provider: 'YouTube Live',
+          src: `https://www.youtube.com/embed/live_stream?${params.toString()}`,
+        }
+      }
+
       let videoId = ''
       if (host === 'youtu.be') {
         videoId = url.pathname.split('/').filter(Boolean)[0] || ''
@@ -38,6 +64,7 @@ function parseLiveEmbed(rawUrl) {
           src: `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?${params.toString()}`,
         }
       }
+      return null
     }
 
     // Twitch: twitch.tv/channel or player.twitch.tv/?channel=...
@@ -59,9 +86,36 @@ function parseLiveEmbed(rawUrl) {
           src: `https://player.twitch.tv/?${params.toString()}`,
         }
       }
+      return null
     }
 
-    // Fallback: direct embed URL (Vimeo, Cloudflare Stream, Kick, etc.)
+    // Kick: kick.com/channel
+    if (host === 'kick.com' || host === 'player.kick.com') {
+      const channel = url.pathname.split('/').filter(Boolean)[0] || ''
+      if (channel) {
+        return {
+          provider: 'Kick',
+          src: `https://player.kick.com/${encodeURIComponent(channel)}?autoplay=true&muted=true`,
+        }
+      }
+      return null
+    }
+
+    // Facebook Live / Video
+    if (host === 'facebook.com' || host === 'm.facebook.com' || host === 'fb.watch') {
+      const params = new URLSearchParams({
+        href: trimmed,
+        autoplay: 'true',
+        mute: '1',
+        show_text: 'false',
+      })
+      return {
+        provider: 'Facebook Live',
+        src: `https://www.facebook.com/plugins/video.php?${params.toString()}`,
+      }
+    }
+
+    // Fallback: direct embed URL (Vimeo, Cloudflare Stream, etc.)
     if (url.protocol === 'https:' || url.protocol === 'http:') {
       return {
         provider: 'Transmisión en vivo',
@@ -76,11 +130,30 @@ function parseLiveEmbed(rawUrl) {
 }
 
 function buildTikTokLiveUrl(config) {
-  const raw = (config?.live_tiktok_url || config?.social_tiktok || '').trim()
+  let raw = (config?.live_tiktok_url || '').trim()
+
+  // If the admin pasted a TikTok link into live_embed_url, reuse it for the CTA button
+  if (!raw && config?.live_embed_url) {
+    try {
+      const embedUrl = new URL(config.live_embed_url.trim())
+      if (isTikTokHost(embedUrl.hostname)) {
+        raw = config.live_embed_url.trim()
+      }
+    } catch {
+      // ignore invalid URL
+    }
+  }
+
+  if (!raw) {
+    raw = (config?.social_tiktok || '').trim()
+  }
+
   if (!raw) return ''
   try {
     const url = new URL(raw)
-    if (url.hostname.includes('tiktok.com') && !url.pathname.toLowerCase().includes('/live')) {
+    const host = url.hostname.replace(/^www\./, '').toLowerCase()
+    // Only append /live to standard profile URLs like tiktok.com/@username (never to vt.tiktok.com or vm.tiktok.com short links)
+    if (host === 'tiktok.com' && /^\/@[^/]+\/?$/.test(url.pathname)) {
       const cleanPath = url.pathname.replace(/\/+$/, '')
       return `${url.origin}${cleanPath}/live`
     }
@@ -173,18 +246,46 @@ export default function LiveStreamSection({ config }) {
                   </div>
                 </>
               ) : (
-                <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-[#0f172a] via-[#111827] to-[#020617]">
-                  <div className="w-16 h-16 rounded-2xl bg-rose-500/15 border border-rose-400/30 flex items-center justify-center mb-4">
-                    <Tv size={30} className="text-rose-400" />
+                <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-[#0f172a] via-[#131b35] to-[#090d1a] overflow-hidden">
+                  <div aria-hidden="true" className="absolute -top-16 -left-16 w-56 h-56 rounded-full bg-[#fe2c55]/20 blur-3xl" />
+                  <div aria-hidden="true" className="absolute -bottom-16 -right-16 w-56 h-56 rounded-full bg-[#25f4ee]/20 blur-3xl" />
+
+                  <div className="relative mb-5">
+                    <span className="absolute -inset-2 rounded-full bg-gradient-to-r from-[#fe2c55] to-[#25f4ee] opacity-40 blur-md animate-pulse" />
+                    <div className="relative w-20 h-20 rounded-full overflow-hidden ring-2 ring-[#fe2c55] bg-[#022659] flex items-center justify-center shadow-xl">
+                      <img src="/logo.png" alt="Movilcenter Plus" className="w-full h-full object-cover" />
+                    </div>
+                    <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-[#fe2c55] text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 shadow-md">
+                      LIVE
+                    </span>
                   </div>
-                  <p className="text-white font-bold text-lg mb-1">
-                    {timeLeft ? '¡El directo comienza pronto!' : 'Transmisión en vivo del local'}
+
+                  <p className="relative text-white font-black text-lg sm:text-xl mb-1.5">
+                    {timeLeft ? '¡El directo en TikTok comienza pronto!' : '¡Estamos EN VIVO en TikTok!'}
                   </p>
-                  <p className="text-slate-400 text-sm max-w-md">
+                  <p className="relative text-slate-300 text-xs sm:text-sm max-w-md mb-5">
                     {tiktokLiveUrl
-                      ? 'Estamos preparando el reproductor. También puedes unirte directamente desde TikTok Live.'
-                      : 'Configura la URL de YouTube Live o Twitch desde el panel de administración para reproducir el directo automáticamente aquí.'}
+                      ? 'TikTok no permite incrustar transmisiones en vivo en otras webs. Toca el botón para entrar directamente al live.'
+                      : 'Configura la URL de YouTube Live, Twitch, Kick o Facebook Live en el panel de administración para reproducir el video aquí.'}
                   </p>
+
+                  {tiktokLiveUrl ? (
+                    <a
+                      href={tiktokLiveUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="relative inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#fe2c55] to-[#ff0050] hover:from-[#ff3b63] hover:to-[#fe2c55] text-white text-sm font-bold px-6 py-3 shadow-lg shadow-rose-950/50 hover:scale-105 transition-transform"
+                    >
+                      <Play size={15} fill="currentColor" />
+                      Abrir transmisión en TikTok
+                      <ExternalLink size={14} />
+                    </a>
+                  ) : (
+                    <div className="relative inline-flex items-center gap-2 text-xs text-slate-400">
+                      <Tv size={14} />
+                      Esperando enlace de transmisión
+                    </div>
+                  )}
                 </div>
               )}
             </div>
