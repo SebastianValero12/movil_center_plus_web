@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import {
   Package, Tag, Settings, LogOut, Plus, Pencil, Trash2,
-  BarChart3, AlertTriangle, Search, ChevronLeft, ChevronRight, X, Save, Loader2, Upload, Share2
+  BarChart3, AlertTriangle, Search, ChevronLeft, ChevronRight, X, Save, Loader2, Upload, Share2, Radio
 } from 'lucide-react'
 import { productsApi, categoriesApi, configApi } from '../../lib/api'
 import ImportAccessories from '../../components/admin/ImportAccessories'
@@ -19,6 +19,7 @@ const TABS = [
   { id: 'categories', label: 'Categorías', icon: Tag },
   { id: 'config', label: 'Configuración', icon: Settings },
   { id: 'socials', label: 'Redes Sociales', icon: Share2 },
+  { id: 'live', label: 'En Vivo', icon: Radio },
 ]
 
 // ── Product Form Modal ────────────────────────────────────────────────────────
@@ -843,6 +844,122 @@ export default function AdminDashboard() {
                 className="flex items-center gap-2 bg-[#005fbf] hover:bg-[#022659] text-white px-6 py-3 rounded-xl font-semibold text-sm transition-colors"
               >
                 <Save size={16} /> Guardar redes sociales
+              </button>
+            </form>
+          )}
+
+          {/* ── TRANSMISIÓN EN VIVO ───────────────────── */}
+          {activeTab === 'live' && config && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                const formData = new FormData(e.target)
+                const data = Object.fromEntries(formData.entries())
+                data.live_enabled = e.target.elements.live_enabled.checked ? 'true' : 'false'
+                configApi
+                  .update(data)
+                  .then(() => {
+                    qc.invalidateQueries(['config'])
+                    toast.success('Configuración de transmisión guardada')
+                  })
+                  .catch(() => toast.error('Error al guardar'))
+              }}
+              className="max-w-2xl space-y-4"
+            >
+              <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm space-y-4">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <h2 className="font-bold text-slate-800 mb-1">Transmisión en Vivo</h2>
+                    <p className="text-sm text-slate-500">
+                      Muestra un reproductor embebido con reproducción automática (YouTube Live o Twitch) al inicio de la tienda junto al botón de TikTok Live.
+                    </p>
+                  </div>
+                </div>
+
+                <label className="flex items-center gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    name="live_enabled"
+                    defaultChecked={config.live_enabled === 'true'}
+                    className="w-4 h-4 accent-[#005fbf]"
+                  />
+                  <div>
+                    <span className="text-sm font-bold text-slate-800 block">Activar sección En Vivo en la página principal</span>
+                    <span className="text-xs text-slate-500">Desactívalo cuando finalice el directo para ocultarla.</span>
+                  </div>
+                </label>
+
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">Título del directo</label>
+                  <input
+                    name="live_title"
+                    placeholder="¡Transmisión EN VIVO desde el local!"
+                    defaultValue={config.live_title || ''}
+                    className="w-full border-2 border-slate-200 focus:border-[#005fbf] rounded-xl px-3 py-2.5 outline-none text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">Descripción</label>
+                  <textarea
+                    name="live_description"
+                    rows={2}
+                    placeholder="Acompáñanos en nuestro directo especial con ofertas en vivo y sorteos."
+                    defaultValue={config.live_description || ''}
+                    className="w-full border-2 border-slate-200 focus:border-[#005fbf] rounded-xl px-3 py-2.5 outline-none text-sm resize-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">
+                    URL de YouTube Live o Twitch (para reproducción automática en la web)
+                  </label>
+                  <input
+                    name="live_embed_url"
+                    type="url"
+                    placeholder="https://www.youtube.com/live/VIDEO_ID o https://www.twitch.tv/tucanal"
+                    defaultValue={config.live_embed_url || ''}
+                    className="w-full border-2 border-slate-200 focus:border-[#005fbf] rounded-xl px-3 py-2.5 outline-none text-sm"
+                  />
+                  <p className="text-xs text-slate-400 mt-1">
+                    Acepta enlaces de YouTube (watch, youtu.be, /live/, /embed/) o Twitch. Se inicia en silencio para cumplir las políticas de autoplay del navegador.
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">
+                    URL de TikTok Live (botón directo)
+                  </label>
+                  <input
+                    name="live_tiktok_url"
+                    type="url"
+                    placeholder="https://www.tiktok.com/@tuusuario/live"
+                    defaultValue={config.live_tiktok_url || ''}
+                    className="w-full border-2 border-slate-200 focus:border-[#005fbf] rounded-xl px-3 py-2.5 outline-none text-sm"
+                  />
+                  <p className="text-xs text-slate-400 mt-1">
+                    Si se deja vacío, usará automáticamente el enlace de TikTok configurado en Redes Sociales.
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">
+                    Fecha y hora programada (opcional — muestra cuenta regresiva)
+                  </label>
+                  <input
+                    name="live_scheduled_at"
+                    type="datetime-local"
+                    defaultValue={config.live_scheduled_at || ''}
+                    className="w-full border-2 border-slate-200 focus:border-[#005fbf] rounded-xl px-3 py-2.5 outline-none text-sm"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                className="flex items-center gap-2 bg-[#005fbf] hover:bg-[#022659] text-white px-6 py-3 rounded-xl font-semibold text-sm transition-colors"
+              >
+                <Save size={16} /> Guardar configuración de En Vivo
               </button>
             </form>
           )}
