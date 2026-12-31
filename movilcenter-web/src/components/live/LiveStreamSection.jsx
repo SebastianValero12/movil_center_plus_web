@@ -8,9 +8,22 @@ function isTikTokHost(hostname) {
   return host === 'tiktok.com' || host.endsWith('.tiktok.com')
 }
 
-function parseLiveEmbed(rawUrl) {
-  if (!rawUrl || typeof rawUrl !== 'string') return null
-  const trimmed = rawUrl.trim()
+function extractUrlFromInput(rawInput) {
+  if (!rawInput || typeof rawInput !== 'string') return ''
+  const trimmed = rawInput.trim()
+  if (!trimmed) return ''
+
+  // Support pasting full <iframe src="..."> embed snippets (e.g. from Facebook Live Producer)
+  const iframeSrcMatch = trimmed.match(/<iframe[^>]+src=["']([^"']+)["']/i)
+  if (iframeSrcMatch?.[1]) {
+    return iframeSrcMatch[1].replace(/&amp;/g, '&').trim()
+  }
+
+  return trimmed
+}
+
+function parseLiveEmbed(rawInput) {
+  const trimmed = extractUrlFromInput(rawInput)
   if (!trimmed) return null
 
   try {
@@ -20,6 +33,41 @@ function parseLiveEmbed(rawUrl) {
     // TikTok and Instagram block iframe embedding (X-Frame-Options / CSP)
     if (isTikTokHost(host) || host === 'instagram.com' || host.endsWith('.instagram.com')) {
       return null
+    }
+
+    // Facebook Live / Video (supports direct URLs, fb.watch, or plugins/video.php iframe src)
+    if (
+      host === 'facebook.com' ||
+      host === 'm.facebook.com' ||
+      host === 'web.facebook.com' ||
+      host === 'fb.watch'
+    ) {
+      if (url.pathname.includes('/plugins/video.php')) {
+        const pluginUrl = new URL(url.toString())
+        pluginUrl.searchParams.set('autoplay', 'true')
+        pluginUrl.searchParams.set('mute', '1')
+        if (!pluginUrl.searchParams.has('show_text')) {
+          pluginUrl.searchParams.set('show_text', 'false')
+        }
+        return {
+          provider: 'Facebook Live',
+          src: pluginUrl.toString(),
+          externalUrl: pluginUrl.searchParams.get('href') || '',
+        }
+      }
+
+      const params = new URLSearchParams({
+        href: trimmed,
+        show_text: 'false',
+        autoplay: 'true',
+        mute: '1',
+        t: '0',
+      })
+      return {
+        provider: 'Facebook Live',
+        src: `https://www.facebook.com/plugins/video.php?${params.toString()}`,
+        externalUrl: trimmed,
+      }
     }
 
     // YouTube: watch?v=..., youtu.be/..., youtube.com/live/..., youtube.com/embed/..., youtube.com/channel/UC.../live
@@ -37,6 +85,7 @@ function parseLiveEmbed(rawUrl) {
         return {
           provider: 'YouTube Live',
           src: `https://www.youtube.com/embed/live_stream?${params.toString()}`,
+          externalUrl: trimmed,
         }
       }
 
@@ -62,6 +111,7 @@ function parseLiveEmbed(rawUrl) {
         return {
           provider: 'YouTube Live',
           src: `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?${params.toString()}`,
+          externalUrl: `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`,
         }
       }
       return null
@@ -84,6 +134,7 @@ function parseLiveEmbed(rawUrl) {
         return {
           provider: 'Twitch',
           src: `https://player.twitch.tv/?${params.toString()}`,
+          externalUrl: `https://www.twitch.tv/${encodeURIComponent(channel)}`,
         }
       }
       return null
@@ -96,23 +147,10 @@ function parseLiveEmbed(rawUrl) {
         return {
           provider: 'Kick',
           src: `https://player.kick.com/${encodeURIComponent(channel)}?autoplay=true&muted=true`,
+          externalUrl: `https://kick.com/${encodeURIComponent(channel)}`,
         }
       }
       return null
-    }
-
-    // Facebook Live / Video
-    if (host === 'facebook.com' || host === 'm.facebook.com' || host === 'fb.watch') {
-      const params = new URLSearchParams({
-        href: trimmed,
-        autoplay: 'true',
-        mute: '1',
-        show_text: 'false',
-      })
-      return {
-        provider: 'Facebook Live',
-        src: `https://www.facebook.com/plugins/video.php?${params.toString()}`,
-      }
     }
 
     // Fallback: direct embed URL (Vimeo, Cloudflare Stream, etc.)
@@ -120,6 +158,7 @@ function parseLiveEmbed(rawUrl) {
       return {
         provider: 'Transmisión en vivo',
         src: trimmed,
+        externalUrl: '',
       }
     }
   } catch {
@@ -229,7 +268,8 @@ export default function LiveStreamSection({ config }) {
                     src={embed.src}
                     title={title}
                     className="absolute inset-0 w-full h-full border-0"
-                    allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write"
+                    scrolling="no"
+                    allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share; fullscreen"
                     allowFullScreen
                     referrerPolicy="strict-origin-when-cross-origin"
                   />
@@ -340,6 +380,19 @@ export default function LiveStreamSection({ config }) {
 
             {/* Actions */}
             <div className="flex flex-wrap items-center gap-3 pt-1">
+              {embed?.externalUrl && embed.provider === 'Facebook Live' && (
+                <a
+                  href={embed.externalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#1877F2] hover:bg-[#166fe5] text-white px-5 py-3 text-sm font-bold shadow-lg shadow-blue-950/40 hover:scale-[1.02] transition-all"
+                >
+                  <Play size={14} fill="currentColor" />
+                  Abrir en Facebook Live
+                  <ExternalLink size={14} />
+                </a>
+              )}
+
               {tiktokLiveUrl && (
                 <a
                   href={tiktokLiveUrl}
