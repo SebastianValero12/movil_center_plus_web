@@ -912,7 +912,7 @@ export default function AdminDashboard() {
 
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-1">
-                    URL de YouTube Live o Twitch (para reproducción automática en la web)
+                    URL de YouTube Live, Twitch, Kick o Facebook Live (reproductor embebido)
                   </label>
                   <input
                     name="live_embed_url"
@@ -922,7 +922,7 @@ export default function AdminDashboard() {
                     className="w-full border-2 border-slate-200 focus:border-[#005fbf] rounded-xl px-3 py-2.5 outline-none text-sm"
                   />
                   <p className="text-xs text-slate-400 mt-1">
-                    Acepta enlaces de YouTube (watch, youtu.be, /live/, /embed/) o Twitch. Se inicia en silencio para cumplir las políticas de autoplay del navegador.
+                    No pegues enlaces de TikTok aquí (TikTok bloquea iframes). Para TikTok usa el campo de abajo; aquí usa YouTube Live, Twitch, Kick o Facebook Live para autoplay en la web.
                   </p>
                 </div>
 
