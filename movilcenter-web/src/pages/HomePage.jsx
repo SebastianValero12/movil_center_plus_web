@@ -8,6 +8,7 @@ import { productsApi, categoriesApi, configApi } from '../lib/api'
 import ProductCard from '../components/product/ProductCard'
 import ChristmasCountdown from '../components/christmas/ChristmasCountdown'
 import SantaHatIcon from '../components/christmas/SantaHatIcon'
+import LiveStreamSection from '../components/live/LiveStreamSection'
 
 function SkeletonCard() {
   return (
@@ -87,6 +88,9 @@ export default function HomePage() {
           </span>
         </span>
       </div>
+
+      {/* ── Live Stream Section (autoplays when enabled from Admin) ── */}
+      <LiveStreamSection config={config} />
 
       {/* ── Hero ──────────────────────────────────────────────── */}
       <section

@@ -1,0 +1,268 @@
+// src/components/live/LiveStreamSection.jsx
+import { useEffect, useMemo, useState } from 'react'
+import { motion } from 'framer-motion'
+import { Radio, ExternalLink, VolumeX, Clock, Tv, Sparkles } from 'lucide-react'
+
+function parseLiveEmbed(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return null
+  const trimmed = rawUrl.trim()
+  if (!trimmed) return null
+
+  try {
+    const url = new URL(trimmed)
+    const host = url.hostname.replace(/^www\./, '').toLowerCase()
+
+    // YouTube: watch?v=..., youtu.be/..., youtube.com/live/..., youtube.com/embed/...
+    if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtu.be') {
+      let videoId = ''
+      if (host === 'youtu.be') {
+        videoId = url.pathname.split('/').filter(Boolean)[0] || ''
+      } else if (url.pathname.startsWith('/live/')) {
+        videoId = url.pathname.split('/live/')[1]?.split('/')[0] || ''
+      } else if (url.pathname.startsWith('/embed/')) {
+        videoId = url.pathname.split('/embed/')[1]?.split('/')[0] || ''
+      } else {
+        videoId = url.searchParams.get('v') || ''
+      }
+
+      if (videoId) {
+        const params = new URLSearchParams({
+          autoplay: '1',
+          mute: '1',
+          playsinline: '1',
+          rel: '0',
+          modestbranding: '1',
+        })
+        return {
+          provider: 'YouTube Live',
+          src: `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?${params.toString()}`,
+        }
+      }
+    }
+
+    // Twitch: twitch.tv/channel or player.twitch.tv/?channel=...
+    if (host === 'twitch.tv' || host === 'm.twitch.tv' || host === 'player.twitch.tv') {
+      const parentHost = typeof window !== 'undefined' ? window.location.hostname || 'localhost' : 'localhost'
+      let channel = url.searchParams.get('channel') || ''
+      if (!channel && host !== 'player.twitch.tv') {
+        channel = url.pathname.split('/').filter(Boolean)[0] || ''
+      }
+      if (channel) {
+        const params = new URLSearchParams({
+          channel,
+          parent: parentHost,
+          autoplay: 'true',
+          muted: 'true',
+        })
+        return {
+          provider: 'Twitch',
+          src: `https://player.twitch.tv/?${params.toString()}`,
+        }
+      }
+    }
+
+    // Fallback: direct embed URL (Vimeo, Cloudflare Stream, Kick, etc.)
+    if (url.protocol === 'https:' || url.protocol === 'http:') {
+      return {
+        provider: 'Transmisión en vivo',
+        src: trimmed,
+      }
+    }
+  } catch {
+    return null
+  }
+
+  return null
+}
+
+function buildTikTokLiveUrl(config) {
+  const raw = (config?.live_tiktok_url || config?.social_tiktok || '').trim()
+  if (!raw) return ''
+  try {
+    const url = new URL(raw)
+    if (url.hostname.includes('tiktok.com') && !url.pathname.toLowerCase().includes('/live')) {
+      const cleanPath = url.pathname.replace(/\/+$/, '')
+      return `${url.origin}${cleanPath}/live`
+    }
+    return raw
+  } catch {
+    return raw
+  }
+}
+
+function getTimeLeft(isoDate, nowMs) {
+  if (!isoDate) return null
+  const target = new Date(isoDate).getTime()
+  if (Number.isNaN(target)) return null
+  const diff = target - nowMs
+  if (diff <= 0) return null
+
+  return {
+    days: Math.floor(diff / (1000 * 60 * 60 * 24)),
+    hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
+    minutes: Math.floor((diff / (1000 * 60)) % 60),
+    seconds: Math.floor((diff / 1000) % 60),
+  }
+}
+
+export default function LiveStreamSection({ config }) {
+  const isEnabled = config?.live_enabled === 'true'
+  const embed = useMemo(() => parseLiveEmbed(config?.live_embed_url), [config?.live_embed_url])
+  const tiktokLiveUrl = useMemo(() => buildTikTokLiveUrl(config), [config])
+  const scheduledAt = config?.live_scheduled_at || ''
+  const [nowMs, setNowMs] = useState(() => Date.now())
+
+  useEffect(() => {
+    if (!scheduledAt) return
+    const id = window.setInterval(() => {
+      setNowMs(Date.now())
+    }, 1000)
+    return () => window.clearInterval(id)
+  }, [scheduledAt])
+
+  const timeLeft = useMemo(() => getTimeLeft(scheduledAt, nowMs), [scheduledAt, nowMs])
+
+  if (!isEnabled) return null
+
+  const title = config?.live_title?.trim() || '¡Transmisión EN VIVO desde el local!'
+  const description =
+    config?.live_description?.trim() ||
+    'Acompáñanos en nuestro directo especial con ofertas en vivo, demostraciones y sorpresas para ti.'
+
+  return (
+    <section
+      id="en-vivo"
+      className="relative overflow-hidden bg-gradient-to-b from-[#070b18] via-[#0b132b] to-[#011a3d] border-b border-white/10"
+    >
+      {/* Ambient live glow */}
+      <div aria-hidden="true" className="absolute inset-0 pointer-events-none overflow-hidden">
+        <div className="absolute -top-24 left-1/4 w-96 h-96 rounded-full bg-rose-600/20 blur-3xl" />
+        <div className="absolute -bottom-24 right-1/4 w-96 h-96 rounded-full bg-cyan-500/15 blur-3xl" />
+      </div>
+
+      <div className="relative max-w-7xl mx-auto px-4 md:px-6 py-10 md:py-14">
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45 }}
+          className="grid lg:grid-cols-[1.45fr_1fr] gap-8 items-center"
+        >
+          {/* Video player / Scheduled placeholder */}
+          <div className="relative rounded-3xl overflow-hidden bg-black border border-white/15 shadow-2xl shadow-black/50">
+            <div className="relative aspect-video w-full bg-slate-950">
+              {embed ? (
+                <>
+                  <iframe
+                    src={embed.src}
+                    title={title}
+                    className="absolute inset-0 w-full h-full border-0"
+                    allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write"
+                    allowFullScreen
+                    referrerPolicy="strict-origin-when-cross-origin"
+                  />
+                  {/* Live badge overlay */}
+                  <div className="absolute top-3 left-3 z-10 pointer-events-none flex items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-600/95 text-white text-[11px] font-black uppercase tracking-wider px-3 py-1 shadow-lg shadow-rose-950/50">
+                      <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
+                      En vivo
+                    </span>
+                    <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-black/70 backdrop-blur-md text-slate-200 text-[11px] font-medium px-2.5 py-1 border border-white/10">
+                      <VolumeX size={12} className="text-amber-300" />
+                      Autoplay en silencio — toca para activar audio
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-[#0f172a] via-[#111827] to-[#020617]">
+                  <div className="w-16 h-16 rounded-2xl bg-rose-500/15 border border-rose-400/30 flex items-center justify-center mb-4">
+                    <Tv size={30} className="text-rose-400" />
+                  </div>
+                  <p className="text-white font-bold text-lg mb-1">
+                    {timeLeft ? '¡El directo comienza pronto!' : 'Transmisión en vivo del local'}
+                  </p>
+                  <p className="text-slate-400 text-sm max-w-md">
+                    {tiktokLiveUrl
+                      ? 'Estamos preparando el reproductor. También puedes unirte directamente desde TikTok Live.'
+                      : 'Configura la URL de YouTube Live o Twitch desde el panel de administración para reproducir el directo automáticamente aquí.'}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Right info & TikTok CTA */}
+          <div className="flex flex-col gap-5">
+            <div className="inline-flex items-center gap-2 w-fit rounded-full bg-rose-500/15 border border-rose-400/30 px-3.5 py-1.5">
+              <Radio size={14} className="text-rose-400 animate-pulse" />
+              <span className="text-xs font-bold uppercase tracking-[0.14em] text-rose-200">
+                {timeLeft ? 'Próxima transmisión' : 'Transmitiendo en directo'}
+              </span>
+            </div>
+
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white leading-tight tracking-tight">
+              {title}
+            </h2>
+
+            <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
+              {description}
+            </p>
+
+            {/* Optional countdown to scheduled live */}
+            {timeLeft && (
+              <div className="rounded-2xl bg-white/[0.06] border border-white/10 p-4">
+                <div className="flex items-center gap-2 text-xs font-semibold text-cyan-300 uppercase tracking-wider mb-3">
+                  <Clock size={14} />
+                  Inicia en
+                </div>
+                <div className="grid grid-cols-4 gap-2">
+                  {[
+                    { label: 'Días', value: timeLeft.days },
+                    { label: 'Horas', value: timeLeft.hours },
+                    { label: 'Min', value: timeLeft.minutes },
+                    { label: 'Seg', value: timeLeft.seconds },
+                  ].map((unit) => (
+                    <div
+                      key={unit.label}
+                      className="rounded-xl bg-[#022659]/80 border border-white/10 py-2 text-center"
+                    >
+                      <div className="text-lg font-black text-white tabular-nums leading-none">
+                        {String(unit.value).padStart(2, '0')}
+                      </div>
+                      <div className="text-[10px] font-medium text-slate-300 uppercase mt-1">
+                        {unit.label}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Actions */}
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              {tiktokLiveUrl && (
+                <a
+                  href={tiktokLiveUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2.5 rounded-full bg-gradient-to-r from-[#fe2c55] via-[#ff0050] to-[#25f4ee] p-[1.5px] shadow-lg shadow-rose-950/40 hover:scale-[1.02] transition-transform"
+                >
+                  <span className="inline-flex items-center gap-2 rounded-full bg-[#090d1a] hover:bg-[#11182c] px-6 py-3 text-sm font-bold text-white transition-colors">
+                    <Sparkles size={15} className="text-[#25f4ee]" />
+                    Ver y comentar en TikTok Live
+                    <ExternalLink size={14} className="text-rose-300" />
+                  </span>
+                </a>
+              )}
+
+              {embed && (
+                <span className="text-xs text-slate-400">
+                  Señal vía <strong className="text-slate-200">{embed.provider}</strong>
+                </span>
+              )}
+            </div>
+          </div>
+        </motion.div>
+      </div>
+    </section>
+  )
+}
